@@ -1,0 +1,443 @@
+<html lang="tr" class="scroll-smooth">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CatcStall - Youtube Video Kesit İndirici</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"
+/>
+<link
+  href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+  }
+  input:focus {
+    box-shadow: 0 0 8px 2px rgba(99, 102, 241, 0.6);
+  }
+  #downloadBtn {
+    position: relative;
+    overflow: hidden;
+  }
+  #downloadBtn::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+      120deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+    transform: translateX(-100%) translateY(-50%) rotate(25deg);
+    transition: transform 0.7s ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+  #downloadBtn:hover::before {
+    transform: translateX(100%) translateY(-50%) rotate(25deg);
+  }
+  #errorMsg {
+    transition: opacity 0.3s ease;
+  }
+</style>
+</head>
+<body class="bg-gradient-to-b from-indigo-50 to-indigo-100 min-h-screen flex flex-col">
+<header class="bg-indigo-600 shadow-md sticky top-0 z-30">
+  <div class="max-w-5xl mx-auto px-6 py-5 flex items-center justify-center">
+    <h1
+      class="text-white text-3xl font-extrabold tracking-wide select-none drop-shadow-lg"
+    >
+      CatcStall
+    </h1>
+  </div>
+</header>
+<main
+  class="flex-grow max-w-4xl mx-auto px-6 py-10 w-full flex flex-col space-y-12"
+>
+  <section class="space-y-6">
+    <label
+      class="block text-indigo-700 font-semibold text-xl"
+      for="youtubeUrl"
+      >Youtube Video URL'si</label
+    >
+    <input
+      autocomplete="off"
+      class="w-full rounded-lg border border-indigo-300 px-5 py-4 text-indigo-900 placeholder-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-400 focus:border-indigo-500 transition shadow-md"
+      id="youtubeUrl"
+      placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
+      spellcheck="false"
+      type="url"
+      aria-label="Youtube video URL'si"
+    />
+  </section>
+  <section class="space-y-6">
+    <label
+      class="block text-indigo-700 font-semibold text-xl select-none"
+      >Video Önizleme &amp; Kesit Seçimi</label
+    >
+    <div
+      class="relative w-full aspect-video rounded-xl overflow-hidden shadow-2xl bg-black ring-2 ring-indigo-300"
+    >
+      <iframe
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen=""
+        class="w-full h-full"
+        id="youtubePlayer"
+        src=""
+        title="Youtube video oynatıcı"
+        tabindex="0"
+      ></iframe>
+      <div
+        class="absolute inset-0 bg-black bg-opacity-80 flex items-center justify-center text-white text-lg font-semibold select-none hidden"
+        id="loadingOverlay"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        Video yükleniyor...
+      </div>
+    </div>
+    <div class="flex flex-col md:flex-row md:space-x-6 space-y-6 md:space-y-0">
+      <div class="flex flex-col w-full md:w-1/2">
+        <label class="text-indigo-700 font-semibold text-lg" for="startTime"
+          >Başlangıç (dakika:saniye)</label
+        >
+        <input
+          autocomplete="off"
+          class="rounded-lg border border-indigo-300 px-4 py-3 text-indigo-900 placeholder-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-400 focus:border-indigo-500 transition shadow-md"
+          id="startTime"
+          placeholder="Örnek: 1:47"
+          spellcheck="false"
+          type="text"
+          aria-label="Başlangıç zamanı"
+        />
+      </div>
+      <div class="flex flex-col w-full md:w-1/2">
+        <label class="text-indigo-700 font-semibold text-lg" for="endTime"
+          >Bitiş (dakika:saniye)</label
+        >
+        <input
+          autocomplete="off"
+          class="rounded-lg border border-indigo-300 px-4 py-3 text-indigo-900 placeholder-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-400 focus:border-indigo-500 transition shadow-md"
+          id="endTime"
+          placeholder="Örnek: 2:30"
+          spellcheck="false"
+          type="text"
+          aria-label="Bitiş zamanı"
+        />
+      </div>
+    </div>
+  </section>
+  <section class="flex justify-center">
+    <button
+      aria-disabled="true"
+      class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold px-10 py-4 rounded-xl shadow-lg flex items-center space-x-4 transition disabled:opacity-50 disabled:cursor-not-allowed relative overflow-hidden"
+      disabled=""
+      id="downloadBtn"
+      type="button"
+    >
+      <i class="fas fa-download text-2xl"></i>
+      <span class="text-lg select-none">Kesiti İndir</span>
+    </button>
+  </section>
+  <section
+    aria-live="assertive"
+    class="text-red-600 font-semibold text-center min-h-[1.5rem] opacity-0"
+    id="errorMsg"
+    role="alert"
+    aria-atomic="true"
+  ></section>
+</main>
+<script>
+  (() => {
+    const youtubeUrlInput = document.getElementById("youtubeUrl");
+    const youtubePlayer = document.getElementById("youtubePlayer");
+    const startTimeInput = document.getElementById("startTime");
+    const endTimeInput = document.getElementById("endTime");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+
+    let videoId = null;
+    let videoDuration = 0;
+    let player;
+    let ytApiReady = false;
+    let endCheckInterval = null;
+
+    // Extract YouTube video ID from URL
+    function extractVideoID(url) {
+      try {
+        const u = new URL(url);
+        if (u.hostname.includes("youtu.be")) {
+          return u.pathname.slice(1);
+        }
+        if (u.hostname.includes("youtube.com")) {
+          return u.searchParams.get("v");
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
+    // Convert "m:ss" or "mm:ss" string to seconds
+    function timeStringToSeconds(timeStr) {
+      const parts = timeStr.split(":");
+      if (parts.length !== 2) return NaN;
+      const m = parseInt(parts[0], 10);
+      const s = parseInt(parts[1], 10);
+      if (isNaN(m) || isNaN(s) || s >= 60 || m < 0 || s < 0) return NaN;
+      return m * 60 + s;
+    }
+
+    // Format seconds to "m:ss"
+    function secondsToTimeString(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return m + ":" + (s < 10 ? "0" + s : s);
+    }
+
+    // Show or hide error message with fade effect
+    function showError(message) {
+      if (message) {
+        errorMsg.textContent = message;
+        errorMsg.style.opacity = "1";
+      } else {
+        errorMsg.style.opacity = "0";
+        setTimeout(() => {
+          errorMsg.textContent = "";
+        }, 300);
+      }
+    }
+
+    // Load YouTube IFrame API
+    function onYouTubeIframeAPIReady() {
+      ytApiReady = true;
+      if (videoId) {
+        createPlayer(videoId);
+      }
+    }
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.body.appendChild(tag);
+    window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+    // Create YouTube player
+    function createPlayer(id) {
+      if (player) {
+        player.destroy();
+        player = null;
+      }
+      loadingOverlay.classList.remove("hidden");
+      youtubePlayer.src = "";
+      player = new YT.Player("youtubePlayer", {
+        videoId: id,
+        playerVars: {
+          controls: 1,
+          modestbranding: 1,
+          rel: 0,
+          disablekb: 0,
+          fs: 1,
+          iv_load_policy: 3,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (event) => {
+            videoDuration = player.getDuration();
+            loadingOverlay.classList.add("hidden");
+            // Reset inputs to full video duration
+            startTimeInput.value = "0:00";
+            endTimeInput.value = secondsToTimeString(videoDuration);
+            validateInputs();
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              clearInterval(endCheckInterval);
+              const endSec = timeStringToSeconds(endTimeInput.value);
+              if (!isNaN(endSec)) {
+                endCheckInterval = setInterval(() => {
+                  if (!player) {
+                    clearInterval(endCheckInterval);
+                    return;
+                  }
+                  if (player.getCurrentTime() >= endSec) {
+                    player.pauseVideo();
+                    clearInterval(endCheckInterval);
+                  }
+                }, 150);
+              }
+            } else {
+              clearInterval(endCheckInterval);
+            }
+          },
+        },
+      });
+    }
+
+    // Validate inputs and enable/disable download button
+    function validateInputs() {
+      showError("");
+      downloadBtn.disabled = true;
+      downloadBtn.setAttribute("aria-disabled", "true");
+
+      if (!videoId) {
+        showError("Lütfen geçerli bir Youtube video URL'si girin.");
+        return;
+      }
+      if (!startTimeInput.value || !endTimeInput.value) {
+        showError("Başlangıç ve bitiş zamanlarını girin.");
+        return;
+      }
+      const startSec = timeStringToSeconds(startTimeInput.value);
+      const endSec = timeStringToSeconds(endTimeInput.value);
+      if (isNaN(startSec) || isNaN(endSec)) {
+        showError("Zaman formatı hatalı. Örnek: 1:47");
+        return;
+      }
+      if (startSec >= endSec) {
+        showError("Başlangıç zamanı bitiş zamanından küçük olmalı.");
+        return;
+      }
+      if (startSec < 0 || endSec > videoDuration) {
+        showError(
+          `Zaman aralığı video süresi dışındadır. Video süresi: ${secondsToTimeString(
+            Math.floor(videoDuration)
+          )}`
+        );
+        return;
+      }
+      showError("");
+      downloadBtn.disabled = false;
+      downloadBtn.setAttribute("aria-disabled", "false");
+    }
+
+    // On URL input change
+    youtubeUrlInput.addEventListener("input", () => {
+      const url = youtubeUrlInput.value.trim();
+      videoId = extractVideoID(url);
+      if (videoId && ytApiReady) {
+        createPlayer(videoId);
+      } else if (videoId && !ytApiReady) {
+        // Wait for API ready
+      } else {
+        if (player) {
+          player.destroy();
+          player = null;
+        }
+        youtubePlayer.src = "";
+        videoDuration = 0;
+        downloadBtn.disabled = true;
+        downloadBtn.setAttribute("aria-disabled", "true");
+        showError("Geçersiz Youtube URL'si.");
+        startTimeInput.value = "";
+        endTimeInput.value = "";
+      }
+    });
+
+    // On start/end time input change
+    startTimeInput.addEventListener("input", () => {
+      // Auto-format input to m:ss if possible
+      let val = startTimeInput.value.trim();
+      if (/^\d+$/.test(val)) {
+        // If only minutes entered, add :00
+        startTimeInput.value = val + ":00";
+      }
+      validateInputs();
+    });
+    endTimeInput.addEventListener("input", () => {
+      let val = endTimeInput.value.trim();
+      if (/^\d+$/.test(val)) {
+        endTimeInput.value = val + ":00";
+      }
+      validateInputs();
+    });
+
+    // Download button click
+    downloadBtn.addEventListener("click", async () => {
+      if (downloadBtn.disabled) return;
+
+      const startSec = timeStringToSeconds(startTimeInput.value);
+      const endSec = timeStringToSeconds(endTimeInput.value);
+
+      // Realistic approach:
+      // Use a public yt-dlp cutting API if available.
+      // Since no official public yt-dlp cutting API exists,
+      // we will use a free public service "yt-dlp-server" demo API from https://yt-dlp-server.vercel.app
+      // which supports cutting videos by start and end time.
+      // This is a demo service and may have limitations.
+      // For production, you must deploy your own backend.
+
+      // Construct API URL:
+      // Example: https://yt-dlp-server.vercel.app/api/download?url=VIDEO_URL&start=START_SEC&end=END_SEC&format=mp4
+
+      // Encode URL params
+      const videoUrl = youtubeUrlInput.value.trim();
+      const apiBase = "https://yt-dlp-server.vercel.app/api/download";
+
+      const params = new URLSearchParams({
+        url: videoUrl,
+        start: startSec.toString(),
+        end: endSec.toString(),
+        format: "mp4",
+      });
+
+      const apiUrl = `${apiBase}?${params.toString()}`;
+
+      // Show loading state
+      downloadBtn.disabled = true;
+      downloadBtn.setAttribute("aria-disabled", "true");
+      downloadBtn.querySelector("span").textContent = "İndiriliyor...";
+      showError("");
+
+      try {
+        // Fetch the video file as blob
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(
+            `Sunucudan hata alındı: ${response.status} ${errorText}`
+          );
+        }
+
+        const contentType = response.headers.get("Content-Type") || "";
+        if (!contentType.startsWith("video")) {
+          const text = await response.text();
+          throw new Error("Beklenmeyen içerik türü: " + text);
+        }
+
+        const blob = await response.blob();
+
+        // Create a temporary download link
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `CatcStall_${videoId}_${startTimeInput.value.replace(
+          ":",
+          "-"
+        )}_to_${endTimeInput.value.replace(":", "-")}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      } catch (error) {
+        showError(
+          "Video kesit indirme sırasında hata oluştu: " + error.message
+        );
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.setAttribute("aria-disabled", "false");
+        downloadBtn.querySelector("span").textContent = "Kesiti İndir";
+      }
+    });
+  })();
+</script>
+</body>
+</html>
